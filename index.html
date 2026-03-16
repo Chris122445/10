@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>網站 - 註冊、登入、發布文章</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      width: 300px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    button,
+    textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .article-list {
+      margin-top: 20px;
+    }
+
+    .article {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .article h3 {
+      margin: 0;
+    }
+
+    .article button {
+      background-color: #f44336;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .article button:hover {
+      background-color: #d32f2f;
+    }
+
+    .article .edit-button {
+      background-color: #ffa500;
+    }
+
+    .article .edit-button:hover {
+      background-color: #ff8c00;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 登入與註冊介面 -->
+  <div id="login-container" class="container">
+    <h2>登入</h2>
+    <form id="login-form">
+      <label for="login-username">帳號：</label>
+      <input type="text" id="login-username" required>
+
+      <label for="login-password">密碼：</label>
+      <input type="password" id="login-password" required>
+
+      <button type="button" onclick="login()">登入</button>
+    </form>
+    <button onclick="showRegister()">註冊新帳號</button>
+  </div>
+
+  <!-- 註冊介面 -->
+  <div id="register-container" class="container hidden">
+    <h2>註冊</h2>
+    <form id="register-form">
+      <label for="register-username">帳號：</label>
+      <input type="text" id="register-username" required>
+
+      <label for="register-password">密碼：</label>
+      <input type="password" id="register-password" required>
+
+      <button type="button" onclick="register()">註冊</button>
+    </form>
+    <button onclick="showLogin()">已經有帳號？登入</button>
+  </div>
+
+  <!-- 發布文章介面 -->
+  <div id="post-container" class="container hidden">
+    <h2>發布文章</h2>
+    <form id="post-form">
+      <label for="post-title">標題：</label>
+      <input type="text" id="post-title" required>
+
+      <label for="post-content">內容：</label>
+      <textarea id="post-content" rows="4" required></textarea>
+
+      <button type="button" onclick="postArticle()">發布文章</button>
+    </form>
+    <div id="articles" class="article-list"></div>
+  </div>
+
+  <script>
+    let users = []; // 存儲用戶資料
+    let loggedInUser = null; // 當前登入用戶
+    let editingArticleIndex = null; // 用於儲存正在編輯的文章索引
+
+    // 顯示註冊頁面
+    function showRegister() {
+      document.getElementById('login-container').classList.add('hidden');
+      document.getElementById('register-container').classList.remove('hidden');
+    }
+
+    // 顯示登入頁面
+    function showLogin() {
+      document.getElementById('register-container').classList.add('hidden');
+      document.getElementById('login-container').classList.remove('hidden');
+    }
+
+    // 註冊功能
+    function register() {
+      const username = document.getElementById('register-username').value;
+      const password = document.getElementById('register-password').value;
+
+      if (username && password) {
+        users.push({ username, password, articles: [] });
+        alert('註冊成功！請登入。');
+        showLogin();
+      } else {
+        alert('請填寫所有欄位！');
+      }
+    }
+
+    // 登入功能
+    function login() {
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+
+      const user = users.find(u => u.username === username && u.password === password);
+      if (user) {
+        loggedInUser = user;
+        alert('登入成功！');
+        showPostInterface();
+      } else {
+        alert('帳號或密碼錯誤！');
+      }
+    }
+
+    // 顯示發布文章介面
+    function showPostInterface() {
+      document.getElementById('login-container').classList.add('hidden');
+      document.getElementById('register-container').classList.add('hidden');
+      document.getElementById('post-container').classList.remove('hidden');
+      displayArticles();
+    }
+
+    // 發布文章
+    function postArticle() {
+      const title = document.getElementById('post-title').value;
+      const content = document.getElementById('post-content').value;
+
+      if (title && content) {
+        if (editingArticleIndex !== null) {
+          // 編輯現有文章
+          loggedInUser.articles[editingArticleIndex] = { title, content };
+          editingArticleIndex = null;
+        } else {
+          // 新文章
+          const article = { title, content };
+          loggedInUser.articles.push(article);
+        }
+        displayArticles();
+        document.getElementById('post-title').value = '';
+        document.getElementById('post-content').value = '';
+      } else {
+        alert('請填寫所有欄位！');
+      }
+    }
+
+    // 刪除文章
+    function deleteArticle(index) {
+      loggedInUser.articles.splice(index, 1);
+      displayArticles();
+    }
+
+    // 編輯文章
+    function editArticle(index) {
+      const article = loggedInUser.articles[index];
+      document.getElementById('post-title').value = article.title;
+      document.getElementById('post-content').value = article.content;
+      editingArticleIndex = index;
+    }
+
+    // 顯示所有文章
+    function displayArticles() {
+      const articlesContainer = document.getElementById('articles');
+      articlesContainer.innerHTML = '';
+      loggedInUser.articles.forEach((article, index) => {
+        const articleElement = document.createElement('div');
+        articleElement.classList.add('article');
+        articleElement.innerHTML = `
+          <h3>${article.title}</h3>
+          <p>${article.content}</p>
+          <button class="edit-button" onclick="editArticle(${index})">編輯</button>
+          <button onclick="deleteArticle(${index})">刪除</button>
+        `;
+        articlesContainer.appendChild(articleElement);
+      });
+    }
+  </script>
+
+</body>
+</html>
+
+
